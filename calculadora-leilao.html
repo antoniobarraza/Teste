@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Leilão Imobiliário</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --border2: #243352;
+    --accent: #f59e0b;
+    --accent2: #fbbf24;
+    --accent-dim: rgba(245,158,11,0.12);
+    --green: #10b981;
+    --green-dim: rgba(16,185,129,0.12);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.12);
+    --blue: #3b82f6;
+    --blue-dim: rgba(59,130,246,0.1);
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --gov: #f97316;
+    --gov-dim: rgba(249,115,22,0.12);
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* ── NOISE TEXTURE ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: .4;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 24px 16px 80px; }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 32px 0 28px; border-bottom: 1px solid var(--border);
+    margin-bottom: 32px; gap: 16px; flex-wrap: wrap;
+  }
+  .header-left {}
+  .logo-line { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .logo-icon {
+    width: 36px; height: 36px; background: var(--accent);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(22px, 4vw, 32px); font-weight: 800;
+    letter-spacing: -0.5px; color: #fff;
+  }
+  .subtitle { color: var(--text2); font-size: 14px; font-weight: 300; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--green-dim); border: 1px solid var(--green);
+    color: var(--green); border-radius: 20px; padding: 6px 14px; font-size: 12px;
+    font-family: 'DM Mono', monospace; letter-spacing: 0.5px;
+  }
+  .badge::before { content: '●'; font-size: 8px; }
+
+  /* ── LAYOUT ── */
+  .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    transition: border-color .2s;
+  }
+  .card:hover { border-color: var(--border2); }
+
+  .card-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .card-icon { font-size: 16px; }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 0.5px; text-transform: uppercase; color: var(--text2);
+  }
+  .card-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* ── INPUTS ── */
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 11px; font-weight: 500; color: var(--text3);
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .input-wrap { position: relative; }
+  .input-prefix {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text3);
+    pointer-events: none;
+  }
+  .input-suffix {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text3);
+    pointer-events: none;
+  }
+
+  input[type=number], input[type=text] {
+    width: 100%; background: var(--bg); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 10px 12px; color: var(--text);
+    font-family: 'DM Mono', monospace; font-size: 13px;
+    outline: none; transition: border-color .2s, box-shadow .2s;
+    -moz-appearance: textfield;
+  }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  input.has-prefix { padding-left: 36px; }
+  input.has-suffix { padding-right: 36px; }
+  input.empty { border-color: rgba(245,158,11,0.4); }
+  input.empty:focus { border-color: var(--accent); }
+
+  .hint { font-size: 10px; color: var(--text3); font-style: italic; }
+
+  /* ── SEPARADOR ── */
+  .sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+  /* ── RESULTADOS ── */
+  .results-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-top: 24px;
+  }
+  @media (max-width: 640px) { .results-grid { grid-template-columns: 1fr; } }
+
+  .result-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 4px;
+    transition: all .3s ease;
+  }
+  .result-card.highlight {
+    background: var(--green-dim); border-color: var(--green);
+  }
+  .result-card.gov {
+    background: var(--gov-dim); border-color: var(--gov);
+    grid-column: 1 / -1;
+  }
+  .result-card.total-inv {
+    background: rgba(30,45,80,0.6); border-color: var(--blue);
+    grid-column: 1 / -1;
+  }
+  .result-label {
+    font-size: 11px; font-weight: 500; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .result-value {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(18px, 3vw, 24px); font-weight: 700;
+    color: #fff; letter-spacing: -0.5px;
+    transition: color .3s;
+  }
+  .result-card.highlight .result-value { color: var(--green); }
+  .result-card.gov .result-value { color: var(--gov); }
+  .result-card.total-inv .result-value { color: var(--blue); }
+  .result-sub { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+  /* ── BREAKDOWN TABLE ── */
+  .breakdown {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden; margin-top: 20px;
+  }
+  .breakdown-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 18px; background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer; user-select: none;
+    justify-content: space-between;
+  }
+  .breakdown-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .breakdown-toggle { color: var(--text3); font-size: 12px; transition: transform .2s; }
+  .breakdown-toggle.open { transform: rotate(180deg); }
+
+  .breakdown-body { display: none; }
+  .breakdown-body.open { display: block; }
+
+  .breakdown-section { padding: 12px 18px; border-bottom: 1px solid var(--border); }
+  .breakdown-section:last-child { border-bottom: none; }
+  .breakdown-section-title {
+    font-size: 10px; font-weight: 700; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;
+  }
+  .breakdown-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.04);
+    gap: 8px;
+  }
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-row-label { font-size: 12px; color: var(--text2); flex: 1; }
+  .breakdown-row-label.sub { color: var(--text3); font-size: 11px; padding-left: 12px; }
+  .breakdown-row-value {
+    font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text);
+    white-space: nowrap;
+  }
+  .breakdown-row-value.total { color: var(--accent); font-weight: 500; }
+  .breakdown-row-value.gov-val { color: var(--gov); }
+  .breakdown-row-value.green-val { color: var(--green); }
+  .breakdown-row-value.red-val { color: var(--red); }
+  .breakdown-row.subtotal { background: rgba(255,255,255,0.02); border-radius: 6px; padding: 6px 8px; margin-top: 4px; }
+
+  /* ── IR BOX ── */
+  .ir-box {
+    background: var(--gov-dim); border: 1px solid var(--gov);
+    border-radius: var(--radius); padding: 16px 18px; margin-top: 16px;
+  }
+  .ir-box-title {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px;
+    color: var(--gov); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ir-box-row { display: flex; justify-content: space-between; padding: 4px 0; }
+  .ir-box-label { font-size: 12px; color: var(--text2); }
+  .ir-box-value { font-family: 'DM Mono', monospace; font-size: 12px; }
+  .ir-note {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(249,115,22,0.2);
+    font-size: 11px; color: var(--text3); font-style: italic;
+  }
+
+  /* ── FULL WIDTH ── */
+  .full { grid-column: 1 / -1; }
+
+  /* ── ALERT ── */
+  .alert {
+    background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 8px; padding: 10px 14px;
+    font-size: 12px; color: var(--text2); display: flex; gap: 8px; align-items: flex-start;
+  }
+  .alert-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── CALC BUTTON ── */
+  .calc-btn {
+    width: 100%; padding: 16px; background: var(--accent);
+    color: #000; border: none; border-radius: var(--radius);
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.5px; margin-top: 8px;
+    transition: all .2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .calc-btn:hover { background: var(--accent2); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(245,158,11,0.25); }
+  .calc-btn:active { transform: translateY(0); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap { margin-top: 16px; }
+  .progress-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); border-radius: 3px; transition: width .6s ease; }
+
+  /* ── FOOTER ── */
+  .footer { text-align: center; margin-top: 40px; color: var(--text3); font-size: 11px; }
+
+  /* ── ANIMATE ── */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .animate { animation: fadeUp .4s ease forwards; }
+  .animate-d1 { animation-delay: .05s; opacity: 0; }
+  .animate-d2 { animation-delay: .1s; opacity: 0; }
+  .animate-d3 { animation-delay: .15s; opacity: 0; }
+  .animate-d4 { animation-delay: .2s; opacity: 0; }
+
+  .tag { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 4px; font-family: 'DM Mono', monospace; }
+  .tag.deductible { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .tag.non-deductible { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header animate">
+    <div class="header-left">
+      <div class="logo-line">
+        <div class="logo-icon">🏛️</div>
+        <h1>Calculadora de Leilão Imobiliário</h1>
+      </div>
+      <div class="subtitle">Viabilidade financeira · Custos dedutíveis · IR conforme IN SRF 84/2001</div>
+    </div>
+    <div class="badge">Gratuito &amp; Online</div>
+  </div>
+
+  <!-- INPUTS LAYOUT -->
+  <div class="layout">
+
+    <!-- COLUNA 1: IMÓVEL + TAXAS -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- Dados do imóvel -->
+      <div class="card animate animate-d1">
+        <div class="card-header">
+          <span class="card-icon">🏠</span>
+          <span class="card-title">Dados do Imóvel</span>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label>Valor de Avaliação (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="valorAvaliacao" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+            </div>
+            <span class="hint">⚠ Consultar laudo ou site da Caixa</span>
+          </div>
+          <div class="field">
+            <label>Valor de Arrematação (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="valorArrematacao" class="has-prefix" value="219847.51" oninput="calcular()">
+            </div>
+          </div>
+          <div class="field">
+            <label>Valor Esperado de Venda (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="valorVenda" class="has-prefix" value="485000" oninput="calcular()">
+            </div>
+          </div>
+          <div class="field">
+            <label>Prazo de Venda (meses)</label>
+            <input type="number" id="prazoVenda" value="0" min="0" oninput="calcular()">
+            <span class="hint">⚠ Afeta IPTU e condomínio do período</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Taxas e parâmetros -->
+      <div class="card animate animate-d1">
+        <div class="card-header">
+          <span class="card-icon">⚙️</span>
+          <span class="card-title">Taxas &amp; Parâmetros</span>
+        </div>
+        <div class="card-body">
+          <div class="field-row">
+            <div class="field">
+              <label>Comissão Leiloeiro</label>
+              <div class="input-wrap">
+                <input type="number" id="pctLeiloeiro" class="has-suffix" value="5" step="0.1" oninput="calcular()">
+                <span class="input-suffix">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label>ITBI</label>
+              <div class="input-wrap">
+                <input type="number" id="pctItbi" class="has-suffix" value="3" step="0.1" oninput="calcular()">
+                <span class="input-suffix">%</span>
+              </div>
+              <span class="hint">Verificar no município</span>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Comissão de Venda</label>
+              <div class="input-wrap">
+                <input type="number" id="pctComissaoVenda" class="has-suffix" value="6" step="0.1" oninput="calcular()">
+                <span class="input-suffix">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label>Corretagem Compra</label>
+              <div class="input-wrap">
+                <input type="number" id="pctCorretagemCompra" class="has-suffix" value="0" step="0.1" oninput="calcular()">
+                <span class="input-suffix">%</span>
+              </div>
+              <span class="hint">Geralmente 0% em leilão</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>IR s/ Ganho de Capital</label>
+            <div class="input-wrap">
+              <input type="number" id="pctIR" class="has-suffix" value="15" step="0.5" oninput="calcular()">
+              <span class="input-suffix">%</span>
+            </div>
+            <span class="hint">15% para ganhos até R$ 5 milhões (Lei 13.259/2016)</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /col1 -->
+
+    <!-- COLUNA 2: CUSTOS -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- Impostos e taxas de aquisição -->
+      <div class="card animate animate-d2">
+        <div class="card-header">
+          <span class="card-icon">🏛️</span>
+          <span class="card-title">Impostos &amp; Taxas na Aquisição</span>
+        </div>
+        <div class="card-body">
+          <div class="alert">
+            <span class="alert-icon">⚖️</span>
+            <span>Itens abaixo são <strong>dedutíveis</strong> do IR conforme IN SRF 84/2001 — comprovados com documentação.</span>
+          </div>
+          <div class="field">
+            <label>Escritura Pública (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="escritura" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+            </div>
+            <span class="hint">Emolumentos tabelados pelo TJ do estado</span>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Registro de Imóvel (R$)</label>
+              <div class="input-wrap">
+                <span class="input-prefix">R$</span>
+                <input type="number" id="registro" class="has-prefix" value="2406.18" oninput="calcular()">
+              </div>
+            </div>
+            <div class="field">
+              <label>Matrícula / Certidões (R$)</label>
+              <div class="input-wrap">
+                <span class="input-prefix">R$</span>
+                <input type="number" id="matricula" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Carta de Arrematação (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="cartaArrematacao" class="has-prefix" value="71.26" oninput="calcular()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custos avulsos -->
+      <div class="card animate animate-d2">
+        <div class="card-header">
+          <span class="card-icon">🔧</span>
+          <span class="card-title">Custos Avulsos &amp; Débitos</span>
+        </div>
+        <div class="card-body">
+          <div class="field-row">
+            <div class="field">
+              <label>Oficial de Justiça (R$)</label>
+              <div class="input-wrap">
+                <span class="input-prefix">R$</span>
+                <input type="number" id="oficial" class="has-prefix" value="111.06" oninput="calcular()">
+              </div>
+            </div>
+            <div class="field">
+              <label>Caminhão de Mudança (R$)</label>
+              <div class="input-wrap">
+                <span class="input-prefix">R$</span>
+                <input type="number" id="caminhao" class="has-prefix" value="540" oninput="calcular()">
+              </div>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Chaveiro (R$)</label>
+              <div class="input-wrap">
+                <span class="input-prefix">R$</span>
+                <input type="number" id="chaveiro" class="has-prefix" value="120" oninput="calcular()">
+              </div>
+            </div>
+            <div class="field">
+              <label>Burocracia / Despachante (R$)</label>
+              <div class="input-wrap">
+                <span class="input-prefix">R$</span>
+                <input type="number" id="burocracia" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Advogado (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="advogado" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+            </div>
+          </div>
+          <div class="sep"></div>
+          <div class="field-row">
+            <div class="field">
+              <label>Débito de IPTU (R$)</label>
+              <div class="input-wrap">
+                <span class="input-prefix">R$</span>
+                <input type="number" id="debitoIptu" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+              </div>
+            </div>
+            <div class="field">
+              <label>Débito de Condomínio (R$)</label>
+              <div class="input-wrap">
+                <span class="input-prefix">R$</span>
+                <input type="number" id="debitoCondominio" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Custos no Processo Judicial (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="custoProcesso" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /col2 -->
+
+    <!-- REFORMA — full width -->
+    <div class="card full animate animate-d3">
+      <div class="card-header">
+        <span class="card-icon">🔨</span>
+        <span class="card-title">Reparos / Reforma</span>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;">
+          <div class="field">
+            <label>Pintor (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="pintor" class="has-prefix" value="9983.65" oninput="calcular()">
+            </div>
+          </div>
+          <div class="field">
+            <label>Armários e Fechaduras (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="armarios" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+            </div>
+          </div>
+          <div class="field">
+            <label>Box Banheiros (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="boxBanheiro" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+            </div>
+          </div>
+          <div class="field">
+            <label>Material e Faxina (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="faxina" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+            </div>
+          </div>
+          <div class="field">
+            <label>Elétrica / Hidráulica (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="eletrica" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+            </div>
+          </div>
+          <div class="field">
+            <label>Outros Reparos (R$)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="outrosReforma" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+            </div>
+          </div>
+        </div>
+        <div class="alert" style="margin-top:4px;">
+          <span class="alert-icon">⚖️</span>
+          <span>Reforma e benfeitorias são <strong>dedutíveis</strong> do IR como custo de aquisição — guarde todas as notas fiscais.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CUSTOS MENSAIS — full width -->
+    <div class="card full animate animate-d3">
+      <div class="card-header">
+        <span class="card-icon">📅</span>
+        <span class="card-title">Custos Mensais (durante a posse)</span>
+      </div>
+      <div class="card-body" style="flex-direction:row;gap:20px;flex-wrap:wrap;">
+        <div class="field" style="flex:1;min-width:160px;">
+          <label>IPTU Mensal (R$)</label>
+          <div class="input-wrap">
+            <span class="input-prefix">R$</span>
+            <input type="number" id="iptuMensal" class="has-prefix" value="2068.74" oninput="calcular()">
+          </div>
+        </div>
+        <div class="field" style="flex:1;min-width:160px;">
+          <label>Condomínio Mensal (R$)</label>
+          <div class="input-wrap">
+            <span class="input-prefix">R$</span>
+            <input type="number" id="condMensal" class="has-prefix" value="7215.81" oninput="calcular()">
+          </div>
+        </div>
+        <div class="field" style="flex:1;min-width:160px;">
+          <label>Outros Mensais (R$)</label>
+          <div class="input-wrap">
+            <span class="input-prefix">R$</span>
+            <input type="number" id="outrosMensal" class="has-prefix empty" placeholder="0,00" oninput="calcular()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /layout -->
+
+  <!-- RESULTADOS -->
+  <div id="resultados" style="margin-top:32px;">
+
+    <!-- Cards principais -->
+    <div class="results-grid animate animate-d4">
+
+      <div class="result-card total-inv">
+        <span class="result-label">💼 Total Investido</span>
+        <span class="result-value" id="r-totalInvestido">R$ —</span>
+        <span class="result-sub" id="r-totalInvestidoSub">—</span>
+      </div>
+
+      <div class="result-card gov">
+        <span class="result-label">🏛️ Impostos ao Governo</span>
+        <span class="result-value" id="r-govTotal">R$ —</span>
+        <span class="result-sub" id="r-govSub">ITBI + IR sobre Ganho de Capital</span>
+      </div>
+
+      <div class="result-card" id="rc-lucro">
+        <span class="result-label">💰 Lucro Líquido</span>
+        <span class="result-value" id="r-lucro">R$ —</span>
+        <span class="result-sub" id="r-lucroSub">—</span>
+      </div>
+
+      <div class="result-card" id="rc-roi">
+        <span class="result-label">📈 ROI</span>
+        <span class="result-value" id="r-roi">— %</span>
+        <span class="result-sub" id="r-roiSub">Retorno sobre Total Investido</span>
+      </div>
+
+      <div class="result-card">
+        <span class="result-label">📊 Margem Líquida</span>
+        <span class="result-value" id="r-margem">— %</span>
+        <span class="result-sub">Sobre o valor de venda</span>
+      </div>
+
+      <div class="result-card">
+        <span class="result-label">🏷️ Receita Líquida na Venda</span>
+        <span class="result-value" id="r-receitaLiquida">R$ —</span>
+        <span class="result-sub">Venda − comissão − IR</span>
+      </div>
+
+    </div>
+
+    <!-- IR Destaque -->
+    <div class="ir-box animate animate-d4">
+      <div class="ir-box-title">💰 Impostos a Pagar ao Governo</div>
+      <div class="ir-box-row">
+        <span class="ir-box-label">ITBI (na arrematação)</span>
+        <span class="ir-box-value" id="ir-itbi" style="color:var(--gov)">R$ —</span>
+      </div>
+      <div class="ir-box-row">
+        <span class="ir-box-label">IR s/ Ganho de Capital (15%)</span>
+        <span class="ir-box-value" id="ir-valor" style="color:var(--gov)">R$ —</span>
+      </div>
+      <div class="ir-box-row" style="border-top:1px solid rgba(249,115,22,0.2);margin-top:6px;padding-top:8px;">
+        <span class="ir-box-label" style="font-weight:600;color:var(--text)">Total de Tributos</span>
+        <span class="ir-box-value" id="ir-total" style="color:var(--gov);font-weight:700;font-size:15px">R$ —</span>
+      </div>
+      <div class="ir-note">
+        ⚖️ IR calculado sobre base fiscal (IN SRF 84/2001): arrematação + comissão leiloeiro + ITBI + escritura + registro + matrícula + carta + corretagem compra + reforma.<br>
+        💳 Pagar via DARF código 4600 até o último dia útil do mês seguinte à venda.
+      </div>
+    </div>
+
+    <!-- BREAKDOWN DETALHADO -->
+    <div class="breakdown animate animate-d4">
+      <div class="breakdown-header" onclick="toggleBreakdown()">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span>📋</span>
+          <span class="breakdown-title">Detalhamento Completo dos Custos</span>
+        </div>
+        <span class="breakdown-toggle" id="bd-toggle">▼</span>
+      </div>
+      <div class="breakdown-body" id="bd-body">
+
+        <div class="breakdown-section">
+          <div class="breakdown-section-title">🔨 Arrematação</div>
+          <div class="breakdown-row"><span class="breakdown-row-label">Valor da Arrematação</span><span class="breakdown-row-value" id="bd-arr">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">+ Comissão do Leiloeiro</span><span class="breakdown-row-value" id="bd-comLei">—</span></div>
+          <div class="breakdown-row subtotal"><span class="breakdown-row-label" style="font-weight:500">Total Arrematação</span><span class="breakdown-row-value total" id="bd-totalArr">—</span></div>
+        </div>
+
+        <div class="breakdown-section">
+          <div class="breakdown-section-title">🏛️ Impostos e Taxas <span class="tag deductible">dedutível IR</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">ITBI</span><span class="breakdown-row-value gov-val" id="bd-itbi">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Escritura Pública</span><span class="breakdown-row-value" id="bd-escritura">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Registro de Imóvel</span><span class="breakdown-row-value" id="bd-registro">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Matrícula / Certidões</span><span class="breakdown-row-value" id="bd-matricula">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Carta de Arrematação</span><span class="breakdown-row-value" id="bd-carta">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Corretagem Compra</span><span class="breakdown-row-value" id="bd-corrCompra">—</span></div>
+          <div class="breakdown-row subtotal"><span class="breakdown-row-label" style="font-weight:500">Total Impostos/Taxas</span><span class="breakdown-row-value total" id="bd-totalImp">—</span></div>
+        </div>
+
+        <div class="breakdown-section">
+          <div class="breakdown-section-title">⚠️ Débitos e Processo</div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Débito de IPTU</span><span class="breakdown-row-value" id="bd-debIptu">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Débito de Condomínio</span><span class="breakdown-row-value" id="bd-debCond">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Custos no Processo</span><span class="breakdown-row-value" id="bd-processo">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Burocracia</span><span class="breakdown-row-value" id="bd-buro">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Advogado</span><span class="breakdown-row-value" id="bd-adv">—</span></div>
+          <div class="breakdown-row subtotal"><span class="breakdown-row-label" style="font-weight:500">Total Débitos/Processo</span><span class="breakdown-row-value total" id="bd-totalDeb">—</span></div>
+        </div>
+
+        <div class="breakdown-section">
+          <div class="breakdown-section-title">🔧 Custos Avulsos <span class="tag non-deductible">não dedutível IR</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Oficial de Justiça</span><span class="breakdown-row-value" id="bd-oficial">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Caminhão de Mudança</span><span class="breakdown-row-value" id="bd-caminhao">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Chaveiro</span><span class="breakdown-row-value" id="bd-chav">—</span></div>
+          <div class="breakdown-row subtotal"><span class="breakdown-row-label" style="font-weight:500">Total Avulsos</span><span class="breakdown-row-value total" id="bd-totalAvul">—</span></div>
+        </div>
+
+        <div class="breakdown-section">
+          <div class="breakdown-section-title">🔨 Reforma / Benfeitorias <span class="tag deductible">dedutível IR</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Pintor</span><span class="breakdown-row-value" id="bd-pintor">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Armários e Fechaduras</span><span class="breakdown-row-value" id="bd-arm">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Box Banheiros</span><span class="breakdown-row-value" id="bd-box">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Material e Faxina</span><span class="breakdown-row-value" id="bd-fax">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Elétrica / Hidráulica</span><span class="breakdown-row-value" id="bd-elet">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Outros</span><span class="breakdown-row-value" id="bd-outRef">—</span></div>
+          <div class="breakdown-row subtotal"><span class="breakdown-row-label" style="font-weight:500">Total Reforma</span><span class="breakdown-row-value total" id="bd-totalRef">—</span></div>
+        </div>
+
+        <div class="breakdown-section">
+          <div class="breakdown-section-title">📅 Posse <span class="tag non-deductible">não dedutível IR</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">IPTU (mensal × <span id="bd-prazo1">0</span> meses)</span><span class="breakdown-row-value" id="bd-iptuTotal">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Condomínio (mensal × <span id="bd-prazo2">0</span> meses)</span><span class="breakdown-row-value" id="bd-condTotal">—</span></div>
+          <div class="breakdown-row subtotal"><span class="breakdown-row-label" style="font-weight:500">Total Posse</span><span class="breakdown-row-value total" id="bd-totalPosse">—</span></div>
+        </div>
+
+        <div class="breakdown-section" style="background:rgba(30,45,80,0.3)">
+          <div class="breakdown-row" style="padding:8px 0;">
+            <span class="breakdown-row-label" style="font-weight:700;font-size:14px;color:#fff">💼 TOTAL INVESTIDO</span>
+            <span class="breakdown-row-value" id="bd-totalInv" style="color:var(--blue);font-size:14px;font-weight:700">—</span>
+          </div>
+        </div>
+
+        <div class="breakdown-section">
+          <div class="breakdown-section-title">⚖️ Cálculo do IR (Base Fiscal IN SRF 84/2001)</div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Custo de Aquisição Fiscal</span><span class="breakdown-row-value" id="bd-custoFiscal">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Valor Líquido de Venda</span><span class="breakdown-row-value" id="bd-vendaLiq">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-row-label sub">Ganho de Capital Fiscal</span><span class="breakdown-row-value" id="bd-gc">—</span></div>
+          <div class="breakdown-row subtotal"><span class="breakdown-row-label" style="font-weight:500;color:var(--gov)">IR a Pagar (15%)</span><span class="breakdown-row-value gov-val" id="bd-irFinal">—</span></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Progress: desconto sobre avaliação -->
+    <div id="desconto-wrap" class="progress-wrap animate animate-d4" style="margin-top:20px;display:none;">
+      <div class="progress-label">
+        <span>Desconto na Arrematação (sobre Avaliação)</span>
+        <span id="prog-pct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    Calculadora baseada na legislação vigente · IN SRF 84/2001 · Lei 13.259/2016 · Gratuita e sem cadastro
+  </div>
+
+</div>
+
+<script>
+function v(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function brl(n) { return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+function pct(n) { return (n*100).toFixed(2).replace('.',',') + '%'; }
+function set(id, val) { const el = document.getElementById(id); if(el) el.textContent = val; }
+
+function toggleBreakdown() {
+  const body = document.getElementById('bd-body');
+  const toggle = document.getElementById('bd-toggle');
+  body.classList.toggle('open');
+  toggle.classList.toggle('open');
+}
+
+function calcular() {
+  // ── Inputs ──────────────────────────────────────────────────
+  const avaliacao        = v('valorAvaliacao');
+  const arrematacao      = v('valorArrematacao');
+  const venda            = v('valorVenda');
+  const prazo            = v('prazoVenda');
+
+  const pctLeiloeiro     = v('pctLeiloeiro') / 100;
+  const pctItbi          = v('pctItbi') / 100;
+  const pctComVenda      = v('pctComissaoVenda') / 100;
+  const pctCorrCompra    = v('pctCorretagemCompra') / 100;
+  const pctIR            = v('pctIR') / 100;
+
+  const escritura        = v('escritura');
+  const registro         = v('registro');
+  const matricula        = v('matricula');
+  const cartaArr         = v('cartaArrematacao');
+
+  const oficial          = v('oficial');
+  const caminhao         = v('caminhao');
+  const chaveiro         = v('chaveiro');
+  const burocracia       = v('burocracia');
+  const advogado         = v('advogado');
+
+  const debitoIptu       = v('debitoIptu');
+  const debitoCond       = v('debitoCondominio');
+  const custoProcesso    = v('custoProcesso');
+
+  const pintor           = v('pintor');
+  const armarios         = v('armarios');
+  const boxBan           = v('boxBanheiro');
+  const faxina           = v('faxina');
+  const eletrica         = v('eletrica');
+  const outrosRef        = v('outrosReforma');
+
+  const iptuMensal       = v('iptuMensal');
+  const condMensal       = v('condMensal');
+  const outrosMensal     = v('outrosMensal');
+
+  // ── Cálculos ─────────────────────────────────────────────────
+  const comissaoLeiloeiro   = arrematacao * pctLeiloeiro;
+  const itbi                = arrematacao * pctItbi;
+  const corretagemCompra    = arrematacao * pctCorrCompra;
+
+  const totalArrematacao    = arrematacao + comissaoLeiloeiro;
+  const totalImpostos       = itbi + escritura + registro + matricula + cartaArr + corretagemCompra;
+  const totalDebitos        = debitoIptu + debitoCond + custoProcesso + burocracia + advogado;
+  const totalAvulsos        = oficial + caminhao + chaveiro;
+  const totalReforma        = pintor + armarios + boxBan + faxina + eletrica + outrosRef;
+  const totalPosse          = (iptuMensal + condMensal + outrosMensal) * prazo;
+
+  const totalInvestido = totalArrematacao + totalImpostos + totalDebitos + totalAvulsos + totalReforma + totalPosse;
+
+  // Venda
+  const comissaoVenda    = venda * pctComVenda;
+  const vendaLiquida     = venda - comissaoVenda;
+
+  // IR — base fiscal IN SRF 84/2001
+  // Dedutíveis: arrematação + comissão leiloeiro + ITBI + escritura + registro + matrícula + carta + corretagem compra + reforma
+  const custoAquisicaoFiscal = arrematacao + comissaoLeiloeiro + itbi + escritura + registro + matricula + cartaArr + corretagemCompra + totalReforma;
+  const ganhoCapitalFiscal   = Math.max(vendaLiquida - custoAquisicaoFiscal, 0);
+  const irValor              = ganhoCapitalFiscal * pctIR;
+
+  const receitaLiquida = vendaLiquida - irValor;
+  const lucro          = receitaLiquida - totalInvestido;
+  const roi            = totalInvestido > 0 ? lucro / totalInvestido : 0;
+  const margem         = venda > 0 ? lucro / venda : 0;
+  const govTotal       = itbi + irValor;
+
+  // ── Atualizar cards principais ────────────────────────────────
+  set('r-totalInvestido', brl(totalInvestido));
+  set('r-totalInvestidoSub', `Arr. ${brl(totalArrematacao)} + Taxas ${brl(totalImpostos)} + Ref. ${brl(totalReforma)}`);
+  set('r-govTotal', brl(govTotal));
+  set('r-govSub', `ITBI ${brl(itbi)} + IR ${brl(irValor)}`);
+  set('r-lucro', brl(lucro));
+  set('r-lucroSub', lucro >= 0 ? '✅ Operação viável' : '❌ Prejuízo projetado');
+  set('r-roi', pct(roi));
+  set('r-roiSub', roi >= 0.5 ? '🔥 Excelente retorno' : roi >= 0.2 ? '✅ Bom retorno' : roi >= 0 ? '⚠️ Retorno baixo' : '❌ Prejuízo');
+  set('r-margem', pct(margem));
+  set('r-receitaLiquida', brl(receitaLiquida));
+
+  // Cores dinâmicas
+  const rcLucro = document.getElementById('rc-lucro');
+  const rcRoi   = document.getElementById('rc-roi');
+  rcLucro.className = 'result-card ' + (lucro >= 0 ? 'highlight' : '');
+  rcRoi.className   = 'result-card ' + (roi >= 0.2 ? 'highlight' : '');
+  if(lucro < 0) { document.getElementById('r-lucro').style.color = 'var(--red)'; }
+  else { document.getElementById('r-lucro').style.color = ''; }
+
+  // ── IR Box ────────────────────────────────────────────────────
+  set('ir-itbi', brl(itbi));
+  set('ir-valor', brl(irValor));
+  set('ir-total', brl(govTotal));
+
+  // ── Breakdown ─────────────────────────────────────────────────
+  set('bd-arr', brl(arrematacao));
+  set('bd-comLei', brl(comissaoLeiloeiro));
+  set('bd-totalArr', brl(totalArrematacao));
+  set('bd-itbi', brl(itbi));
+  set('bd-escritura', brl(escritura));
+  set('bd-registro', brl(registro));
+  set('bd-matricula', brl(matricula));
+  set('bd-carta', brl(cartaArr));
+  set('bd-corrCompra', brl(corretagemCompra));
+  set('bd-totalImp', brl(totalImpostos));
+  set('bd-debIptu', brl(debitoIptu));
+  set('bd-debCond', brl(debitoCond));
+  set('bd-processo', brl(custoProcesso));
+  set('bd-buro', brl(burocracia));
+  set('bd-adv', brl(advogado));
+  set('bd-totalDeb', brl(totalDebitos));
+  set('bd-oficial', brl(oficial));
+  set('bd-caminhao', brl(caminhao));
+  set('bd-chav', brl(chaveiro));
+  set('bd-totalAvul', brl(totalAvulsos));
+  set('bd-pintor', brl(pintor));
+  set('bd-arm', brl(armarios));
+  set('bd-box', brl(boxBan));
+  set('bd-fax', brl(faxina));
+  set('bd-elet', brl(eletrica));
+  set('bd-outRef', brl(outrosRef));
+  set('bd-totalRef', brl(totalReforma));
+  set('bd-prazo1', prazo);
+  set('bd-prazo2', prazo);
+  set('bd-iptuTotal', brl(iptuMensal * prazo));
+  set('bd-condTotal', brl(condMensal * prazo));
+  set('bd-totalPosse', brl(totalPosse));
+  set('bd-totalInv', brl(totalInvestido));
+  set('bd-custoFiscal', brl(custoAquisicaoFiscal));
+  set('bd-vendaLiq', brl(vendaLiquida));
+  set('bd-gc', brl(ganhoCapitalFiscal));
+  set('bd-irFinal', brl(irValor));
+
+  // ── Desconto sobre avaliação ─────────────────────────────────
+  if(avaliacao > 0) {
+    const desc = Math.max(0, (avaliacao - arrematacao) / avaliacao);
+    document.getElementById('desconto-wrap').style.display = 'block';
+    set('prog-pct', pct(desc));
+    document.getElementById('prog-fill').style.width = Math.min(desc * 100, 100) + '%';
+  } else {
+    document.getElementById('desconto-wrap').style.display = 'none';
+  }
+}
+
+// Inicializar
+calcular();
+// Abrir breakdown por padrão
+toggleBreakdown();
+</script>
+</body>
+</html>
